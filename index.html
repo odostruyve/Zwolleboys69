@@ -1,0 +1,3149 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#000000" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <title>Instagram Live</title>
+  <style>
+    :root {
+      --ig-pink: #ff0069;
+      --ig-magenta: #d300c5;
+      --ig-orange: #ff7a00;
+      --ig-blue: #0095f6;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #000;
+      color: #fff;
+      font-family: var(--font);
+      overscroll-behavior: none;
+      touch-action: manipulation;
+    }
+
+    input, textarea, select {
+      user-select: text;
+      -webkit-user-select: text;
+      font-family: var(--font);
+    }
+
+    /* ======================== SETUP SCREEN ======================== */
+    #setup-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: radial-gradient(circle at top right, #1b1026 0%, #09090b 55%, #000 100%);
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: calc(var(--safe-top) + 18px) 18px calc(var(--safe-bottom) + 28px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    #setup-screen.hidden {
+      display: none;
+    }
+
+    .setup-card {
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .setup-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 2px;
+    }
+
+    .brand-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .live-pill-logo {
+      background: linear-gradient(135deg, var(--ig-magenta), var(--ig-pink), var(--ig-orange));
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-weight: 800;
+      font-size: 12px;
+      letter-spacing: 0.8px;
+    }
+
+    .setup-header h1 {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+
+    .version-tag {
+      font-size: 11px;
+      color: rgba(255,255,255,0.55);
+      background: rgba(255,255,255,0.08);
+      padding: 4px 8px;
+      border-radius: 999px;
+    }
+
+    .panel {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      backdrop-filter: blur(12px);
+    }
+
+    .panel-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: rgba(255,255,255,0.6);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .profile-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .avatar-picker {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      position: relative;
+      cursor: pointer;
+      padding: 2px;
+      background: linear-gradient(135deg, #feda75, #fa7e1e, #d62976, #962fbf);
+    }
+
+    .avatar-picker-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: #1c1c20;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 20px;
+      border: 2px solid #09090b;
+    }
+
+    .avatar-picker-inner img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .avatar-badge-edit {
+      position: absolute;
+      bottom: -2px;
+      right: -2px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--ig-blue);
+      border: 2px solid #09090b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      flex: 1;
+    }
+
+    .field label {
+      font-size: 12px;
+      color: rgba(255,255,255,0.75);
+      font-weight: 500;
+    }
+
+    .input, .select, .textarea {
+      width: 100%;
+      background: rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      color: #fff;
+      padding: 10px 12px;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .input:focus, .select:focus, .textarea:focus {
+      border-color: var(--ig-pink);
+    }
+
+    .textarea {
+      resize: vertical;
+      min-height: 58px;
+      line-height: 1.35;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .toggle-row span {
+      font-size: 13px;
+      color: rgba(255,255,255,0.9);
+    }
+
+    .switch {
+      position: relative;
+      width: 44px;
+      height: 25px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: rgba(255,255,255,0.2);
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .slider::before {
+      content: "";
+      position: absolute;
+      width: 19px;
+      height: 19px;
+      left: 3px;
+      top: 3px;
+      background: #fff;
+      border-radius: 50%;
+      transition: transform 0.2s;
+    }
+
+    .switch input:checked + .slider {
+      background: linear-gradient(135deg, var(--ig-magenta), var(--ig-pink));
+    }
+
+    .switch input:checked + .slider::before {
+      transform: translateX(19px);
+    }
+
+    .preset-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip {
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.12);
+      color: rgba(255,255,255,0.85);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .chip.active {
+      background: linear-gradient(135deg, var(--ig-magenta), var(--ig-pink));
+      border-color: transparent;
+      color: #fff;
+    }
+
+    .hint {
+      font-size: 11.5px;
+      line-height: 1.4;
+      color: rgba(255,255,255,0.58);
+    }
+
+    .hint a {
+      color: #60b8ff;
+      text-decoration: none;
+    }
+
+    .ai-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(0, 210, 130, 0.18);
+      color: #4ef2a8;
+      border: 1px solid rgba(78, 242, 168, 0.35);
+    }
+
+    .btn-start {
+      width: 100%;
+      border: none;
+      border-radius: 14px;
+      padding: 15px 18px;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      color: #fff;
+      cursor: pointer;
+      background: linear-gradient(135deg, #833ab4 0%, #fd1d1d 52%, #fcb045 100%);
+      box-shadow: 0 8px 28px rgba(253, 29, 29, 0.35);
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+
+    .btn-start:active {
+      transform: scale(0.98);
+      filter: brightness(0.95);
+    }
+
+    /* ======================== LIVE STAGE ======================== */
+    #live-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      background: #000;
+      overflow: hidden;
+      display: none;
+    }
+
+    #live-screen.active {
+      display: block;
+    }
+
+    #camera-video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      background: #000;
+      transform: scaleX(-1);
+      transition: filter 0.25s ease;
+    }
+
+    #camera-video.unmirrored {
+      transform: scaleX(1);
+    }
+
+    #camera-video.filter-warm {
+      filter: contrast(1.06) saturate(1.18) sepia(0.1) brightness(1.04);
+    }
+
+    #camera-video.filter-vivid {
+      filter: contrast(1.12) saturate(1.28) brightness(1.05);
+    }
+
+    #camera-video.filter-moody {
+      filter: contrast(1.18) saturate(0.85) brightness(0.95);
+    }
+
+    /* Animated fallback canvas if camera is blocked */
+    #demo-bg {
+      position: absolute;
+      inset: 0;
+      z-index: 26;
+      width: 100%;
+      height: 100%;
+      display: none;
+      background: linear-gradient(135deg, #1a1025, #2b133a, #10192b);
+      background-size: 300% 300%;
+      animation: demoShift 10s ease infinite;
+    }
+
+    @keyframes demoShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    .cam-perm-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(0, 0, 0, 0.38);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .cam-perm-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .cam-perm-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .cam-perm-sub {
+      font-size: 11px;
+      color: rgba(255,255,255,0.62);
+      line-height: 1.3;
+    }
+
+    .btn-cam-perm {
+      flex-shrink: 0;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #fff;
+      cursor: pointer;
+      background: linear-gradient(135deg, var(--ig-magenta), var(--ig-pink));
+      box-shadow: 0 4px 14px rgba(255, 0, 105, 0.3);
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+
+    .btn-cam-perm:active {
+      transform: scale(0.96);
+    }
+
+    .btn-cam-perm.granted {
+      background: rgba(78, 242, 168, 0.2);
+      border: 1px solid rgba(78, 242, 168, 0.45);
+      color: #4ef2a8;
+      box-shadow: none;
+    }
+
+    .demo-banner {
+      position: absolute;
+      top: 42%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 25;
+      text-align: center;
+      padding: 18px 20px;
+      border-radius: 18px;
+      background: rgba(14, 14, 18, 0.84);
+      border: 1px solid rgba(255,255,255,0.18);
+      width: min(88vw, 350px);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .demo-banner p {
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: rgba(255,255,255,0.84);
+    }
+
+    .demo-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 100%;
+      margin-top: 2px;
+    }
+
+    .btn-retry-cam {
+      width: 100%;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #fff;
+      cursor: pointer;
+      background: linear-gradient(135deg, var(--ig-magenta), var(--ig-pink), var(--ig-orange));
+      box-shadow: 0 6px 20px rgba(255, 0, 105, 0.35);
+    }
+
+    .btn-retry-cam:active {
+      transform: scale(0.97);
+    }
+
+    .btn-dismiss-banner {
+      width: 100%;
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      color: rgba(255,255,255,0.75);
+      background: rgba(255,255,255,0.06);
+      cursor: pointer;
+    }
+
+    /* Subtle IG top and bottom readability vignettes */
+    .vignette-top {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 130px;
+      background: linear-gradient(to bottom, rgba(0,0,0,0.58) 0%, rgba(0,0,0,0.18) 58%, transparent 100%);
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .vignette-bottom {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 48%;
+      background: linear-gradient(to top, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0.34) 55%, transparent 100%);
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    /* ======================== IG TOP BAR ======================== */
+    .ig-top-bar {
+      position: absolute;
+      top: calc(var(--safe-top) + 12px);
+      left: 14px;
+      right: 14px;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* Strictly NO X button on top-left! Authentic IG Live host identity only */
+    .ig-host-info {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .ig-host-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      overflow: hidden;
+      background: linear-gradient(135deg, #f09433, #dc2743, #bc1888);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 700;
+      border: 1.5px solid rgba(255,255,255,0.85);
+      box-shadow: 0 1px 6px rgba(0,0,0,0.35);
+    }
+
+    .ig-host-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .ig-host-meta {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .ig-host-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: #fff;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.65);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .ig-verified {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+      display: none;
+      filter: drop-shadow(0 1px 2px rgba(0,0,0,0.4));
+    }
+
+    .ig-verified.show {
+      display: inline-block;
+    }
+
+    .ig-top-right {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    .ig-live-badge {
+      background: linear-gradient(135deg, #e1007a 0%, #ff0050 100%);
+      color: #fff;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      padding: 5px 9px;
+      border-radius: 5px;
+      line-height: 1;
+      box-shadow: 0 1px 6px rgba(225, 0, 122, 0.4);
+    }
+
+    .ig-viewers-pill {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(0, 0, 0, 0.46);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      padding: 5px 9px;
+      border-radius: 5px;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+    }
+
+    .ig-close-btn {
+      width: 30px;
+      height: 30px;
+      border: none;
+      background: transparent;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      filter: drop-shadow(0 1px 3px rgba(0,0,0,0.65));
+    }
+
+    /* ======================== RIGHT SIDE HOST TOOLS ======================== */
+    .ig-side-tools {
+      position: absolute;
+      top: calc(var(--safe-top) + 64px);
+      right: 12px;
+      z-index: 18;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .side-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(0, 0, 0, 0.32);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .side-btn:active {
+      transform: scale(0.9);
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    /* ======================== CHAT + PINNED + BOTTOM BAR ======================== */
+    .ig-bottom-area {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: calc(var(--safe-bottom) + 10px);
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 0 14px;
+      pointer-events: none;
+    }
+
+    .ig-chat-wrap {
+      width: calc(100% - 54px);
+      max-height: 35dvh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      padding: 22px 0 4px;
+      pointer-events: auto;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      mask-image: linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.8) 18%, #000 32%, #000 100%);
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.8) 18%, #000 32%, #000 100%);
+    }
+
+    .ig-chat-wrap::-webkit-scrollbar {
+      display: none;
+    }
+
+    .chat-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      animation: chatPop 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+      cursor: pointer;
+    }
+
+    @keyframes chatPop {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .chat-avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: #fff;
+      text-transform: uppercase;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.4);
+      overflow: hidden;
+    }
+
+    .chat-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .chat-body {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.78);
+    }
+
+    .chat-user-line {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      line-height: 1.15;
+    }
+
+    .chat-username {
+      font-size: 13px;
+      font-weight: 700;
+      color: rgba(255,255,255,0.96);
+    }
+
+    .chat-text {
+      font-size: 13.5px;
+      line-height: 1.28;
+      color: rgba(255,255,255,0.95);
+      word-break: break-word;
+    }
+
+    .chat-joined {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: rgba(255,255,255,0.88);
+      text-shadow: 0 1px 3px rgba(0,0,0,0.75);
+    }
+
+    .wave-btn {
+      margin-left: 4px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.35);
+      background: rgba(255,255,255,0.14);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .wave-btn.waved {
+      opacity: 0.55;
+      border-color: transparent;
+    }
+
+    /* Pinned comment */
+    .pinned-box {
+      display: none;
+      width: calc(100% - 54px);
+      background: rgba(20, 20, 24, 0.62);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 12px;
+      padding: 8px 11px;
+      pointer-events: auto;
+      align-items: center;
+      gap: 9px;
+      cursor: pointer;
+    }
+
+    .pinned-box.show {
+      display: flex;
+    }
+
+    .pinned-tag {
+      font-size: 10.5px;
+      color: rgba(255,255,255,0.65);
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 2px;
+    }
+
+    /* Bottom input row */
+    .ig-input-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      pointer-events: auto;
+      padding-top: 2px;
+    }
+
+    .ig-comment-pill {
+      flex: 1;
+      height: 42px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.36);
+      background: rgba(0, 0, 0, 0.25);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      padding: 0 6px 0 15px;
+      gap: 6px;
+    }
+
+    .ig-comment-pill input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #fff;
+      font-size: 14px;
+      min-width: 0;
+    }
+
+    .ig-comment-pill input::placeholder {
+      color: rgba(255, 255, 255, 0.78);
+    }
+
+    .ig-more-inside {
+      width: 32px;
+      height: 32px;
+      border: none;
+      background: transparent;
+      color: rgba(255,255,255,0.9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .ig-action-icon {
+      width: 38px;
+      height: 38px;
+      border: none;
+      background: transparent;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      filter: drop-shadow(0 1px 3px rgba(0,0,0,0.65));
+      transition: transform 0.1s ease;
+    }
+
+    .ig-action-icon:active {
+      transform: scale(0.84);
+    }
+
+    /* ======================== FLOATING HEARTS ======================== */
+    #hearts-layer {
+      position: absolute;
+      right: 10px;
+      bottom: calc(var(--safe-bottom) + 64px);
+      width: 84px;
+      height: 290px;
+      pointer-events: none;
+      z-index: 15;
+      overflow: visible;
+    }
+
+    .floating-heart {
+      position: absolute;
+      bottom: 0;
+      right: 16px;
+      font-size: 24px;
+      will-change: transform, opacity;
+      animation: floatHeart var(--dur, 2.5s) cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+      filter: drop-shadow(0 2px 5px rgba(0,0,0,0.3));
+    }
+
+    @keyframes floatHeart {
+      0% {
+        opacity: 0;
+        transform: translate(0, 0) scale(0.45) rotate(0deg);
+      }
+      12% {
+        opacity: 1;
+        transform: translate(var(--dx1, -6px), -34px) scale(1.05) rotate(var(--rot1, -8deg));
+      }
+      55% {
+        opacity: 0.92;
+        transform: translate(var(--dx2, 12px), -155px) scale(0.95) rotate(var(--rot2, 10deg));
+      }
+      100% {
+        opacity: 0;
+        transform: translate(var(--dx3, -10px), -285px) scale(0.7) rotate(var(--rot3, -12deg));
+      }
+    }
+
+    /* ======================== MODALS & SHEETS ======================== */
+    .sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 150;
+      background: rgba(0,0,0,0.58);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      backdrop-filter: blur(3px);
+    }
+
+    .sheet-backdrop.open {
+      display: flex;
+    }
+
+    .sheet {
+      width: 100%;
+      max-width: 480px;
+      background: #18181b;
+      border-top-left-radius: 22px;
+      border-top-right-radius: 22px;
+      padding: 12px 18px calc(var(--safe-bottom) + 20px);
+      border-top: 1px solid rgba(255,255,255,0.12);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 82dvh;
+      overflow-y: auto;
+      animation: slideUp 0.22s ease;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+
+    .sheet-handle {
+      width: 38px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.28);
+      margin: 0 auto 4px;
+    }
+
+    .sheet-title {
+      font-size: 15px;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .director-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .d-btn {
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.07);
+      color: #fff;
+      border-radius: 12px;
+      padding: 11px 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .d-btn:active {
+      background: rgba(255,255,255,0.16);
+    }
+
+    .d-btn.accent {
+      background: linear-gradient(135deg, rgba(211,0,197,0.38), rgba(255,0,105,0.45));
+      border-color: rgba(255,0,105,0.5);
+    }
+
+    .d-btn.danger {
+      background: rgba(239, 68, 68, 0.2);
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #ff7b7b;
+    }
+
+    .vision-status-box {
+      background: rgba(0,0,0,0.35);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 12px;
+      line-height: 1.45;
+      color: rgba(255,255,255,0.78);
+    }
+
+    .vision-status-box strong {
+      color: #fff;
+    }
+
+    .status-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 6px;
+      background: #4ef2a8;
+    }
+
+    .status-dot.warn { background: #fbbf24; }
+    .status-dot.err { background: #f87171; }
+
+    /* Toast (only shown for director feedback or errors) */
+    #toast {
+      position: fixed;
+      top: calc(var(--safe-top) + 60px);
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      z-index: 200;
+      background: rgba(15, 15, 18, 0.88);
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.15);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      max-width: 88vw;
+      text-align: center;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+
+    .pwa-install-card {
+      background: linear-gradient(135deg, rgba(131, 58, 180, 0.25), rgba(253, 29, 29, 0.2), rgba(252, 176, 69, 0.16));
+      border: 1px solid rgba(255, 0, 105, 0.38);
+      border-radius: 16px;
+      padding: 13px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .pwa-install-card.installed {
+      background: rgba(78, 242, 168, 0.12);
+      border-color: rgba(78, 242, 168, 0.35);
+    }
+
+    .pwa-install-text {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .pwa-install-text strong {
+      font-size: 13px;
+      color: #fff;
+    }
+
+    .pwa-install-text span {
+      font-size: 11px;
+      line-height: 1.35;
+      color: rgba(255,255,255,0.72);
+    }
+
+    .btn-install-pwa {
+      flex-shrink: 0;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #fff;
+      cursor: pointer;
+      background: linear-gradient(135deg, #833ab4, #fd1d1d, #fcb045);
+      box-shadow: 0 4px 14px rgba(253, 29, 29, 0.3);
+    }
+
+    .btn-install-pwa:active {
+      transform: scale(0.96);
+    }
+
+    .btn-install-pwa.done {
+      background: rgba(78, 242, 168, 0.22);
+      color: #4ef2a8;
+      box-shadow: none;
+    }
+
+    .diag-box {
+      background: rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 12px;
+      padding: 11px 12px;
+      font-size: 12px;
+      line-height: 1.5;
+      color: rgba(255,255,255,0.85);
+    }
+
+    .diag-box code {
+      background: rgba(255,255,255,0.12);
+      padding: 1px 5px;
+      border-radius: 5px;
+      font-size: 11.5px;
+      color: #ffd166;
+    }
+
+    .steps-list {
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: rgba(255,255,255,0.88);
+    }
+
+    /* Hidden capture canvas */
+    #vision-canvas {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ======================== SETUP SCREEN ======================== -->
+  <div id="setup-screen">
+    <div class="setup-card">
+      <div class="setup-header">
+        <div class="brand-title">
+          <span class="live-pill-logo">LIVE</span>
+          <h1>Fake Live Studio</h1>
+        </div>
+        <span class="version-tag">PWA App • Fullscreen</span>
+      </div>
+
+      <!-- PWA Install Card -->
+      <div class="pwa-install-card" id="pwa-install-card">
+        <div class="pwa-install-text">
+          <strong id="pwa-card-title">Installeer als App (0% Chrome-balk)</strong>
+          <span id="pwa-card-sub">Als geïnstalleerde app verdwijnt de Chrome-balk bovenaan volledig.</span>
+        </div>
+        <button type="button" class="btn-install-pwa" id="btn-install-pwa">📲 Installeer</button>
+      </div>
+
+      <!-- Profile Panel -->
+      <div class="panel">
+        <div class="panel-title">Profiel &amp; Look</div>
+        <div class="profile-row">
+          <label class="avatar-picker" for="avatar-file" title="Kies profielfoto">
+            <div class="avatar-picker-inner" id="setup-avatar-preview">OV</div>
+            <div class="avatar-badge-edit">+</div>
+            <input type="file" id="avatar-file" accept="image/*" hidden />
+          </label>
+          <div class="field">
+            <label for="username-input">Instagram gebruikersnaam</label>
+            <input id="username-input" class="input" type="text" value="jouw_naam" autocomplete="off" spellcheck="false" />
+          </div>
+        </div>
+        <div class="toggle-row">
+          <span>Blauw verificatievinkje tonen</span>
+          <label class="switch">
+            <input type="checkbox" id="verified-toggle" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="toggle-row">
+          <span>Start met frontcamera (selfie)</span>
+          <label class="switch">
+            <input type="checkbox" id="frontcam-toggle" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="cam-perm-bar">
+          <div class="cam-perm-info">
+            <div class="cam-perm-title">
+              <span class="status-dot warn" id="setup-cam-dot" style="margin-right:0;"></span>
+              <span id="setup-cam-status">Nog geen cameratoegang</span>
+            </div>
+            <div class="cam-perm-sub" id="setup-cam-sub">Tik rechts om je gsm-camera alvast toe te staan.</div>
+          </div>
+          <button type="button" class="btn-cam-perm" id="btn-request-cam">📸 Camera aanzetten</button>
+        </div>
+      </div>
+
+      <!-- Viewers & Chat Panel -->
+      <div class="panel">
+        <div class="panel-title">Kijkers &amp; Chat</div>
+        <div class="field">
+          <label>Doel aantal kijkers</label>
+          <div class="preset-chips" id="viewer-presets">
+            <button type="button" class="chip" data-val="1400">1,4K</button>
+            <button type="button" class="chip active" data-val="18400">18,4K</button>
+            <button type="button" class="chip" data-val="54200">54,2K</button>
+            <button type="button" class="chip" data-val="142000">142K</button>
+            <button type="button" class="chip" data-val="315000">315K</button>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="lang-select">Chattaal</label>
+            <select id="lang-select" class="select">
+              <option value="nl" selected>Vlaams / NL</option>
+              <option value="mix">Mix (NL + EN)</option>
+              <option value="en">Engels</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="speed-select">Chatsnelheid</label>
+            <select id="speed-select" class="select">
+              <option value="chill">Rustig</option>
+              <option value="normal" selected>Realistisch</option>
+              <option value="viral">Viraal / Chaos</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="context-input">Sfeer / setting (optioneel)</label>
+          <input id="context-input" class="input" type="text" placeholder="bv. op café met maten, backstage, op straat..." />
+        </div>
+      </div>
+
+      <!-- AI Vision Panel -->
+      <div class="panel">
+        <div class="panel-title">
+          <span>Live Camera-Reacties</span>
+          <span class="ai-badge">LOKAAL ACTIEF</span>
+        </div>
+        <p class="hint">
+          De ingebouwde camera-detectie werkt <strong>direct zonder API key</strong> (herkent personen, objecten zoals drankjes/huisdieren/gsm, licht, donker en beweging).
+        </p>
+        <div class="toggle-row">
+          <span>Gemini AI Vision gebruiken (optioneel)</span>
+          <label class="switch">
+            <input type="checkbox" id="gemini-enable-toggle" />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div id="gemini-options-wrap" style="display:none; flex-direction:column; gap:12px;">
+          <div class="field">
+            <label for="gemini-key-input">Gemini API Key (optioneel)</label>
+            <input id="gemini-key-input" class="input" type="password" placeholder="Plak je AIza... key (blijft enkel lokaal)" autocomplete="off" />
+            <p class="hint">
+              Met een gratis key van <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> ziet Gemini ook kleding, gezichtsuitdrukkingen en details op de achtergrond.
+            </p>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="vision-interval">AI scan-interval</label>
+              <select id="vision-interval" class="select">
+                <option value="6">Elke 6 sec (snel)</option>
+                <option value="9" selected>Elke 9 sec (ideaal)</option>
+                <option value="14">Elke 14 sec (zuinig)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="vision-model">Gemini model</label>
+              <select id="vision-model" class="select">
+                <option value="gemini-2.5-flash" selected>gemini-2.5-flash</option>
+                <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="field">
+          <label for="custom-lines">Extra eigen chatregels (optioneel, 1 per lijn)</label>
+          <textarea id="custom-lines" class="textarea" placeholder="bv.&#10;bro kom morgen weer naar Kortrijk!&#10;wie is die gast naast je haha"></textarea>
+        </div>
+      </div>
+
+      <button type="button" class="btn-start" id="btn-go-live">START LIVE (FULLSCREEN)</button>
+      <p class="hint" style="text-align:center;">
+        Tip: Tik tijdens de live op <strong>⋯</strong> onderaan (in het reactieveld) voor het verborgen Regie-paneel.
+      </p>
+    </div>
+  </div>
+
+  <!-- ======================== LIVE SCREEN ======================== -->
+  <div id="live-screen">
+    <video id="camera-video" autoplay playsinline muted></video>
+    <div id="demo-bg">
+      <div class="demo-banner" id="demo-banner">
+        <strong id="demo-title">Geen cameratoegang</strong>
+        <p id="demo-reason">Tik op de knop hieronder om je gsm-camera toe te staan.</p>
+        <div class="demo-actions">
+          <button type="button" class="btn-retry-cam" id="btn-retry-cam">📸 Geef cameratoegang</button>
+          <button type="button" class="btn-dismiss-banner" id="btn-dismiss-banner">Verberg melding (demo-modus)</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="vignette-top"></div>
+    <div class="vignette-bottom"></div>
+
+    <!-- Top Bar: Strictly IG Live (NO top-left X!) -->
+    <div class="ig-top-bar">
+      <div class="ig-host-info">
+        <div class="ig-host-avatar" id="live-avatar">OV</div>
+        <div class="ig-host-meta">
+          <span class="ig-host-name" id="live-username">jouw_naam</span>
+          <svg class="ig-verified" id="live-verified" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2l2.4 2.1 3.1-.4.9 3 2.8 1.4-.9 3 .9 3-2.8 1.4-.9 3-3.1-.4L12 22l-2.4-2.1-3.1.4-.9-3-2.8-1.4.9-3-.9-3 2.8-1.4.9-3 3.1.4L12 2z" fill="#0095F6"/>
+            <path d="M9.5 12.2l1.8 1.8 3.6-4" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="ig-top-right">
+        <div class="ig-live-badge" id="live-badge-btn">LIVE</div>
+        <div class="ig-viewers-pill" id="viewer-pill" title="Kijkers">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/>
+            <circle cx="12" cy="12" r="3"/>
+          </svg>
+          <span id="viewer-count">1,2K</span>
+        </div>
+        <button type="button" class="ig-close-btn" id="btn-end-prompt" aria-label="Beëindigen">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Right-side subtle creator icons -->
+    <div class="ig-side-tools">
+      <button type="button" class="side-btn" id="btn-flip-cam" aria-label="Camera wisselen">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17 2l4 4-4 4"/>
+          <path d="M3 11V9a4 4 0 0 1 4-4h14"/>
+          <path d="M7 22l-4-4 4-4"/>
+          <path d="M21 13v2a4 4 0 0 1-4 4H3"/>
+        </svg>
+      </button>
+      <button type="button" class="side-btn" id="btn-filter-cam" aria-label="Filter">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/>
+          <path d="M19 16l.9 2.1L22 19l-2.1.9L19 22l-.9-2.1L16 19l2.1-.9L19 16z"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Floating hearts layer -->
+    <div id="hearts-layer"></div>
+
+    <!-- Bottom chat + pinned + comment input -->
+    <div class="ig-bottom-area">
+      <div class="ig-chat-wrap" id="chat-feed"></div>
+
+      <div class="pinned-box" id="pinned-box" title="Tik om los te maken">
+        <div class="chat-avatar" id="pinned-avatar"></div>
+        <div class="chat-body" style="flex:1;">
+          <div class="chat-user-line">
+            <span class="chat-username" id="pinned-user"></span>
+          </div>
+          <div class="chat-text" id="pinned-text"></div>
+          <div class="pinned-tag">📌 Vastgezet</div>
+        </div>
+      </div>
+
+      <div class="ig-input-bar">
+        <form class="ig-comment-pill" id="host-comment-form">
+          <input type="text" id="host-comment-input" placeholder="Reageren..." autocomplete="off" />
+          <button type="button" class="ig-more-inside" id="btn-open-director" aria-label="Opties">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor">
+              <circle cx="5" cy="12" r="2"/>
+              <circle cx="12" cy="12" r="2"/>
+              <circle cx="19" cy="12" r="2"/>
+            </svg>
+          </button>
+        </form>
+
+        <button type="button" class="ig-action-icon" id="btn-share-fake" aria-label="Delen">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="22" y1="2" x2="11" y2="13"/>
+            <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+          </svg>
+        </button>
+
+        <button type="button" class="ig-action-icon" id="btn-heart-tap" aria-label="Like">
+          <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== DIRECTOR SHEET ======================== -->
+  <div class="sheet-backdrop" id="director-sheet">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-title">Regie-paneel (Verborgen)</div>
+
+      <div class="vision-status-box" id="vision-status-box">
+        <span class="status-dot" id="vision-dot"></span>
+        <strong id="vision-mode-label">Slimme Camera-detectie</strong><br/>
+        <span id="vision-last-scene">Beeld wordt geanalyseerd...</span>
+      </div>
+
+      <div class="director-grid">
+        <button type="button" class="d-btn accent" id="d-scan-now">👁️ Scan camera NU</button>
+        <button type="button" class="d-btn accent" id="d-hype-wave">🔥 Hype Wave</button>
+        <button type="button" class="d-btn" id="d-add-viewers">📈 +5K Kijkers</button>
+        <button type="button" class="d-btn" id="d-fullscreen">⛶ Fullscreen aan</button>
+      </div>
+      <button type="button" class="d-btn" id="d-retry-cam">📸 Camera opnieuw verbinden</button>
+
+      <div class="field">
+        <label for="d-inject-user">Stuur getimed nep-bericht (verschijnt na 3 sec)</label>
+        <div class="grid-2">
+          <input id="d-inject-user" class="input" type="text" placeholder="bv. noa_vdb" />
+          <input id="d-inject-msg" class="input" type="text" placeholder="bv. OMG ik zie je!!" />
+        </div>
+        <button type="button" class="d-btn" id="d-inject-send" style="margin-top:4px;">Verstuur over 3 sec</button>
+      </div>
+
+      <button type="button" class="d-btn" id="d-close-sheet">Sluiten</button>
+    </div>
+  </div>
+
+  <!-- ======================== END LIVE CONFIRM SHEET ======================== -->
+  <div class="sheet-backdrop" id="end-sheet">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-title">Weet je zeker dat je je live-video wilt beëindigen?</div>
+      <button type="button" class="d-btn danger" id="btn-confirm-end">Video beëindigen</button>
+      <button type="button" class="d-btn" id="btn-cancel-end">Annuleren</button>
+    </div>
+  </div>
+
+  <!-- ======================== CAMERA HELP SHEET ======================== -->
+  <div class="sheet-backdrop" id="cam-help-sheet">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-title" id="cam-help-title">Cameratoegang oplossen</div>
+      <div class="diag-box" id="cam-help-diag"></div>
+      <ol class="steps-list" id="cam-help-steps"></ol>
+      <div class="director-grid">
+        <button type="button" class="d-btn accent" id="cam-help-retry">📸 Probeer opnieuw</button>
+        <button type="button" class="d-btn" id="cam-help-reload">🔄 Pagina herladen</button>
+      </div>
+      <button type="button" class="d-btn" id="cam-help-close">Sluiten</button>
+    </div>
+  </div>
+
+  <!-- ======================== PWA INSTALL HELP SHEET ======================== -->
+  <div class="sheet-backdrop" id="pwa-help-sheet">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-title">Installeren als echte gsm-app</div>
+      <div class="diag-box" id="pwa-help-diag"></div>
+      <ol class="steps-list" id="pwa-help-steps"></ol>
+      <button type="button" class="d-btn" id="pwa-help-close">Sluiten</button>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+  <canvas id="vision-canvas"></canvas>
+
+  <script>
+  (() => {
+    "use strict";
+
+    /* ===================== STATE ===================== */
+    const state = {
+      live: false,
+      username: "jouw_naam",
+      verified: true,
+      avatarDataUrl: null,
+      facingMode: "user",
+      targetViewers: 18400,
+      currentViewers: 380,
+      lang: "nl",
+      speed: "normal",
+      context: "",
+      geminiKey: "",
+      geminiModel: "gemini-2.5-flash",
+      visionIntervalSec: 9,
+      customLines: [],
+      filterIndex: 0,
+      stream: null,
+      streamFacingMode: null,
+      camGranted: false,
+      deferredInstallPrompt: null,
+      wakeLock: null,
+
+      // Vision & chat queues
+      priorityQueue: [],
+      recentComments: [],
+      lastHostComment: "",
+      lastSceneText: "Nog geen scan uitgevoerd",
+      geminiBusy: false,
+      geminiLastError: null,
+      cocoModel: null,
+      cocoLoading: false,
+      lastPersonCount: -1,
+      lastDetectedLabels: new Set(),
+      prevLumaFrame: null,
+      lastMotionReactAt: 0,
+      lastLightReactAt: 0,
+      lastObjectReactAt: 0,
+
+      // Timers
+      chatTimer: null,
+      viewerTimer: null,
+      heartTimer: null,
+      geminiTimer: null,
+      localVisionTimer: null
+    };
+
+    const FILTERS = ["", "filter-warm", "filter-vivid", "filter-moody"];
+    const FILTER_NAMES = ["Normaal", "Warm", "Levendig", "Moody"];
+
+    /* ===================== REALISTIC DATA POOLS ===================== */
+    const USERNAMES_NL = [
+      "luka.vdb", "noa_vermeulen", "jules.dm", "emma.claes", "matteo_09",
+      "sara.janssens", "thibault.b", "lois.devries", "kobe_dv", "mila.peeters",
+      "niels_w", "fien.v", "youssef.bx", "amber.m", "seppe.k", "chloe.d",
+      "dries_98", "manon.l", "axel.vdb", "elena.r", "xander.p", "zoe.dm",
+      "robin.k", "luna.s", "brent_g", "camille.v", "tibo.m", "lotte.b",
+      "vic.de.smet", "hanne.c", "wout_04", "ine.v", "jarne.b", "elise.d",
+      "senne.v", "marie.k", "arne_be", "nina.l", "sam.verhoeven", "bo.v"
+    ];
+
+    const USERNAMES_EN = [
+      "jayden.k", "sofia.m", "marcus_v", "chloe.nyc", "liam.t",
+      "ava.rose", "noah_xo", "maya.lin", "ethan.g", "zara.uk",
+      "kai.wav", "olivia.r", "devon_02", "bella.c", "tyler.m",
+      "ariana.v", "lucas.fr", "mia.j", "cole.b", "sienna.k"
+    ];
+
+    const AVATAR_GRADIENTS = [
+      "linear-gradient(135deg,#ff6b6b,#f06595)",
+      "linear-gradient(135deg,#845ef7,#5c7cfa)",
+      "linear-gradient(135deg,#20c997,#0ca678)",
+      "linear-gradient(135deg,#ff922b,#f76707)",
+      "linear-gradient(135deg,#339af0,#22b8cf)",
+      "linear-gradient(135deg,#cc5de8,#f06595)",
+      "linear-gradient(135deg,#fcc419,#ff922b)",
+      "linear-gradient(135deg,#51cf66,#20c997)"
+    ];
+
+    const BASE_COMMENTS = {
+      nl: [
+        "yooo eindelijk live!! 🔥", "groetjes uit Antwerpen!!", "hoeveel kijkers wtf 😳",
+        "groetjes uit Gent ❤️", "zeg mijn naam aub!!", "kwaliteit is echt crisp vandaag",
+        "wacht ben ik op tijd??", "haha legendary dit", "groetjes uit Brussel 🇧🇪",
+        "bro deze live gaat viraal 💀", "ik zit hier met mijn maten te kijken 😂",
+        "shoutout naar Kortrijk!!", "wacht wat gebeurt er hier", "❤️❤️❤️",
+        "groetjes uit Rotterdam!", "ik ga stuk 😂😂", "dit is echt vibe",
+        "blijf live aub!!", "omg ik kreeg net melding", "🔥🙌",
+        "wie kijkt er nog meer vanuit bed?", "haha no way", "groetjes uit Leuven!",
+        "kan je even zwaaien?? 👋", "beste live van de week fr"
+      ],
+      en: [
+        "yooo finally live!! 🔥", "heyyy from London!!", "the viewer count is crazy 😳",
+        "say hi to me pls ❤️", "wait am i early??", "this vibe is unmatched",
+        "bro this is going viral 💀", "watching with my friends rn 😂",
+        "love from Amsterdam!!", "❤️❤️❤️", "don't end the live!!",
+        "just got the notification omg", "🔥🔥🔥", "who else watching at night?",
+        "no way haha", "wave at the camera pls 👋", "W stream fr"
+      ]
+    };
+
+    const HYPE_BURSTS = {
+      nl: [
+        "W LIVE 🔥🔥🔥", "OMG!! 😭❤️", "GOOOO 🔥", "LEGEND!!",
+        "DE CHAT GAAT TE SNEL 💀", "INSANE 🔥🔥", "❤️❤️❤️❤️", "YOOOOO!!"
+      ],
+      en: [
+        "W LIVE 🔥🔥🔥", "OMG!! 😭❤️", "LETS GOOO 🔥", "LEGEND!!",
+        "CHAT MOVING TOO FAST 💀", "INSANE 🔥🔥", "❤️❤️❤️❤️", "YOOOOO!!"
+      ]
+    };
+
+    /* Smart local object/scene reaction templates (zero API key fallback) */
+    const OBJECT_REACTIONS = {
+      person_multi: {
+        nl: ["oooh wie is er bij jou?? 👀", "squad live!! 🔥", "zeg hallo tegen hen!", "wie is dat naast je haha 😂", "gezellige bende daarzo!"],
+        en: ["oooh who's with you?? 👀", "squad live!! 🔥", "say hi to them!", "who's that next to you haha 😂"]
+      },
+      person_none: {
+        nl: ["waar ben je heen?? 👀", "alleen de kamer aan het filmen 💀", "kom terug in beeld haha", "hallo?? waar is iedereen"],
+        en: ["where did you go?? 👀", "filming an empty room 💀", "come back in frame haha"]
+      },
+      bottle: {
+        nl: ["wat ben je aan het drinken?? 🍻", "proost!! 🥂", "geef mij ook eentje haha", "dorstig vandaag 😂"],
+        en: ["what are you drinking?? 🍻", "cheers!! 🥂", "pour me one too haha"]
+      },
+      cup: {
+        nl: ["koffie of iets sterkers in die beker? 👀", "wat drink je daar?", "proost! ☕", "lekker drankje zo te zien"],
+        en: ["coffee or something stronger in that cup? 👀", "what you sipping on?", "cheers! ☕"]
+      },
+      "wine glass": {
+        nl: ["oeh fancy wijntje 🍷✨", "santé!! 🥂", "geniet ervan!"],
+        en: ["ooh fancy glass 🍷✨", "cheers!! 🥂"]
+      },
+      "cell phone": {
+        nl: ["ben je op 2 gsm's bezig?? 😂", "wie appt er 👀", "show je scherm haha"],
+        en: ["on two phones at once?? 😂", "who's texting you 👀"]
+      },
+      dog: {
+        nl: ["OMG DIE HOND IS ZO SCHATTIG 😍😍", "aai hem voor mij!! 🐶", "hond in beeld = instant like ❤️"],
+        en: ["OMG THAT DOG IS SO CUTE 😍😍", "pet him for me!! 🐶"]
+      },
+      cat: {
+        nl: ["OMG EEN KAT 😍🐱", "kat steelt de hele show haha", "zo schattig!! ❤️"],
+        en: ["OMG A CAT 😍🐱", "the cat is stealing the show haha"]
+      },
+      car: {
+        nl: ["waar rijd je heen?? 🚗", "roadtrip vibes 🔥", "pas op de weg hé 😂"],
+        en: ["where are you driving to?? 🚗", "roadtrip vibes 🔥", "eyes on the road lol 😂"]
+      },
+      laptop: {
+        nl: ["wat ben je aan het maken op je laptop? 👀", "laat je scherm eens zien!", "hard aan het werk zo te zien 💻"],
+        en: ["what are you working on on that laptop? 👀", "show the setup! 💻"]
+      },
+      tv: {
+        nl: ["wat staat er op tv op de achtergrond?", "chill avondje zo te zien 📺"],
+        en: ["what's playing in the background?", "chill night vibes 📺"]
+      },
+      pizza: {
+        nl: ["OMG PIZZA 😭🍕 ik krijg honger", "bewaar een stuk voor mij!!"],
+        en: ["OMG PIZZA 😭🍕 now i'm hungry", "save me a slice!!"]
+      },
+      chair: {
+        nl: ["chille plek daarzo!", "leuke setting 👌"],
+        en: ["chill spot!", "nice vibe there 👌"]
+      },
+      "potted plant": {
+        nl: ["leuke plant op de achtergrond 🌿", "aesthetic vibes daar"],
+        en: ["nice plant in the back 🌿", "aesthetic vibes"]
+      },
+      backpack: {
+        nl: ["op stap vandaag?? 🎒", "waar ga je heen met die rugzak?"],
+        en: ["heading out somewhere?? 🎒", "where you off to?"]
+      },
+      couch: {
+        nl: ["lekker chillen op de zetel zo te zien 🛋️", "cozy avondje!"],
+        en: ["chilling on the couch i see 🛋️", "cozy night!"]
+      },
+      bed: {
+        nl: ["live vanuit bed 😂 iconic", "tijd om te slapen bro haha"],
+        en: ["live from bed 😂 iconic", "go to sleep bro haha"]
+      },
+      book: {
+        nl: ["aan het studeren of gewoon flexen met dat boek? 📖😂", "wat lees je?"],
+        en: ["studying or just flexing that book? 📖😂", "what are you reading?"]
+      },
+      keyboard: {
+        nl: ["gamer setup in de achtergrond 👀⌨️", "clean setup bro 🔥"],
+        en: ["clean setup in the back 👀⌨️", "show the desk setup 🔥"]
+      },
+      sandwich: {
+        nl: ["smakelijk!! ik krijg honger 😭", "wat ben je aan het eten?"],
+        en: ["enjoy your food!! making me hungry 😭", "what are you eating?"]
+      },
+      cake: {
+        nl: ["oeh taart!! iemand jarig?? 🎂🎉", "geef mij ook een stuk!"],
+        en: ["ooh cake!! someone's birthday?? 🎂🎉", "save me a slice!"]
+      }
+    };
+
+    const SCENE_EVENTS = {
+      motion: {
+        nl: ["houd je gsm stil ik word zeeziek 😂", "waar loop je heen?? 👀", "camera gaat alle kanten op 💀", "haha niet zo schudden!"],
+        en: ["hold the phone still i'm getting dizzy 😂", "where are you walking to?? 👀", "camera shaking like crazy 💀"]
+      },
+      dark: {
+        nl: ["beetje donker maar vibe is insane 🔥", "doe een lamp aan we zien je amper haha", "is dat een feestje daar?? 👀"],
+        en: ["kinda dark but the vibe is insane 🔥", "turn a light on we can barely see you haha"]
+      },
+      blackout: {
+        nl: ["waarom is het scherm zwart?? 😂", "zit je vinger voor de lens?", "hallo?? we zien niks 💀"],
+        en: ["why is the screen black?? 😂", "is your finger over the lens?", "hello?? we can't see anything 💀"]
+      },
+      bright: {
+        nl: ["mijn ogen 😭☀️", "die belichting is 👌✨", "lekker licht daar!"],
+        en: ["my eyes 😭☀️", "that lighting is 👌✨", "super bright there!"]
+      },
+      flipBack: {
+        nl: ["oooh laat zien waar je bent!! 👀", "nice view 🔥", "film nog wat rond!"],
+        en: ["oooh show us where you are!! 👀", "nice view 🔥", "pan around!"]
+      },
+      flipFront: {
+        nl: ["daar is ie weer!! ❤️", "heyyy back to face cam!", "fit check?? 👀"],
+        en: ["there you are again!! ❤️", "heyyy back to face cam!", "fit check?? 👀"]
+      }
+    };
+
+    /* ===================== DOM ELEMENTS ===================== */
+    const $ = (id) => document.getElementById(id);
+
+    const els = {
+      setupScreen: $("setup-screen"),
+      liveScreen: $("live-screen"),
+      avatarFile: $("avatar-file"),
+      setupAvatarPreview: $("setup-avatar-preview"),
+      usernameInput: $("username-input"),
+      verifiedToggle: $("verified-toggle"),
+      frontcamToggle: $("frontcam-toggle"),
+      viewerPresets: $("viewer-presets"),
+      langSelect: $("lang-select"),
+      speedSelect: $("speed-select"),
+      contextInput: $("context-input"),
+      geminiEnableToggle: $("gemini-enable-toggle"),
+      geminiOptionsWrap: $("gemini-options-wrap"),
+      geminiKeyInput: $("gemini-key-input"),
+      visionInterval: $("vision-interval"),
+      visionModel: $("vision-model"),
+      customLines: $("custom-lines"),
+      btnGoLive: $("btn-go-live"),
+
+      setupCamDot: $("setup-cam-dot"),
+      setupCamStatus: $("setup-cam-status"),
+      setupCamSub: $("setup-cam-sub"),
+      btnRequestCam: $("btn-request-cam"),
+
+      video: $("camera-video"),
+      demoBg: $("demo-bg"),
+      demoBanner: $("demo-banner"),
+      demoTitle: $("demo-title"),
+      demoReason: $("demo-reason"),
+      btnRetryCam: $("btn-retry-cam"),
+      btnDismissBanner: $("btn-dismiss-banner"),
+      liveAvatar: $("live-avatar"),
+      liveUsername: $("live-username"),
+      liveVerified: $("live-verified"),
+      viewerCount: $("viewer-count"),
+      liveBadgeBtn: $("live-badge-btn"),
+      viewerPill: $("viewer-pill"),
+      btnEndPrompt: $("btn-end-prompt"),
+      btnFlipCam: $("btn-flip-cam"),
+      btnFilterCam: $("btn-filter-cam"),
+      heartsLayer: $("hearts-layer"),
+      chatFeed: $("chat-feed"),
+      pinnedBox: $("pinned-box"),
+      pinnedAvatar: $("pinned-avatar"),
+      pinnedUser: $("pinned-user"),
+      pinnedText: $("pinned-text"),
+      hostCommentForm: $("host-comment-form"),
+      hostCommentInput: $("host-comment-input"),
+      btnOpenDirector: $("btn-open-director"),
+      btnShareFake: $("btn-share-fake"),
+      btnHeartTap: $("btn-heart-tap"),
+
+      directorSheet: $("director-sheet"),
+      visionDot: $("vision-dot"),
+      visionModeLabel: $("vision-mode-label"),
+      visionLastScene: $("vision-last-scene"),
+      dScanNow: $("d-scan-now"),
+      dHypeWave: $("d-hype-wave"),
+      dAddViewers: $("d-add-viewers"),
+      dFullscreen: $("d-fullscreen"),
+      dRetryCam: $("d-retry-cam"),
+      dInjectUser: $("d-inject-user"),
+      dInjectMsg: $("d-inject-msg"),
+      dInjectSend: $("d-inject-send"),
+      dCloseSheet: $("d-close-sheet"),
+
+      endSheet: $("end-sheet"),
+      btnConfirmEnd: $("btn-confirm-end"),
+      btnCancelEnd: $("btn-cancel-end"),
+
+      pwaInstallCard: $("pwa-install-card"),
+      pwaCardTitle: $("pwa-card-title"),
+      pwaCardSub: $("pwa-card-sub"),
+      btnInstallPwa: $("btn-install-pwa"),
+
+      camHelpSheet: $("cam-help-sheet"),
+      camHelpTitle: $("cam-help-title"),
+      camHelpDiag: $("cam-help-diag"),
+      camHelpSteps: $("cam-help-steps"),
+      camHelpRetry: $("cam-help-retry"),
+      camHelpReload: $("cam-help-reload"),
+      camHelpClose: $("cam-help-close"),
+
+      pwaHelpSheet: $("pwa-help-sheet"),
+      pwaHelpDiag: $("pwa-help-diag"),
+      pwaHelpSteps: $("pwa-help-steps"),
+      pwaHelpClose: $("pwa-help-close"),
+
+      toast: $("toast"),
+      visionCanvas: $("vision-canvas")
+    };
+
+    /* ===================== UTILITIES ===================== */
+    const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+    const rand = (min, max) => Math.random() * (max - min) + min;
+    const randInt = (min, max) => Math.floor(rand(min, max + 1));
+
+    let toastTimeout = null;
+    function showToast(msg, ms = 2400) {
+      els.toast.textContent = msg;
+      els.toast.classList.add("show");
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => els.toast.classList.remove("show"), ms);
+    }
+
+    function formatViewers(n) {
+      if (n >= 1000000) return (n / 1000000).toFixed(1).replace(".", ",") + "M";
+      if (n >= 100000) return Math.round(n / 1000) + "K";
+      if (n >= 1000) return (n / 1000).toFixed(1).replace(".", ",") + "K";
+      return String(Math.max(1, Math.round(n)));
+    }
+
+    function getActiveLang() {
+      if (state.lang === "mix") return Math.random() < 0.65 ? "nl" : "en";
+      return state.lang;
+    }
+
+    function pickUsername() {
+      const lang = getActiveLang();
+      return lang === "en" ? pick(USERNAMES_EN) : pick(USERNAMES_NL);
+    }
+
+    function getInitials(name) {
+      const clean = (name || "IG").replace(/[^a-zA-Z0-9]/g, "");
+      return (clean.slice(0, 2) || "IG").toUpperCase();
+    }
+
+    function setAvatarElement(el, name, dataUrl, customGradient) {
+      el.innerHTML = "";
+      if (dataUrl) {
+        const img = document.createElement("img");
+        img.src = dataUrl;
+        img.alt = "";
+        el.appendChild(img);
+        el.style.background = "#111";
+      } else {
+        el.textContent = getInitials(name);
+        el.style.background = customGradient || pick(AVATAR_GRADIENTS);
+      }
+    }
+
+    /* ===================== STORAGE (PREFERENCES) ===================== */
+    function loadSavedSettings() {
+      try {
+        const saved = JSON.parse(localStorage.getItem("fakelive_pro_v1") || "{}");
+        if (saved.username) els.usernameInput.value = saved.username;
+        if (typeof saved.verified === "boolean") els.verifiedToggle.checked = saved.verified;
+        if (typeof saved.frontcam === "boolean") els.frontcamToggle.checked = saved.frontcam;
+        if (saved.lang) els.langSelect.value = saved.lang;
+        if (saved.speed) els.speedSelect.value = saved.speed;
+        if (saved.context) els.contextInput.value = saved.context;
+        if (saved.geminiKey) els.geminiKeyInput.value = saved.geminiKey;
+        const useGem = typeof saved.geminiEnabled === "boolean" ? saved.geminiEnabled : Boolean(saved.geminiKey);
+        els.geminiEnableToggle.checked = useGem;
+        els.geminiOptionsWrap.style.display = useGem ? "flex" : "none";
+        if (saved.visionInterval) els.visionInterval.value = saved.visionInterval;
+        if (saved.visionModel) els.visionModel.value = saved.visionModel;
+        if (saved.customLines) els.customLines.value = saved.customLines;
+        if (saved.targetViewers) {
+          state.targetViewers = Number(saved.targetViewers);
+          els.viewerPresets.querySelectorAll(".chip").forEach((c) => {
+            c.classList.toggle("active", Number(c.dataset.val) === state.targetViewers);
+          });
+        }
+        setAvatarElement(els.setupAvatarPreview, els.usernameInput.value, state.avatarDataUrl, "linear-gradient(135deg,#833ab4,#fd1d1d,#fcb045)");
+      } catch (_) {}
+    }
+
+    function saveSettings() {
+      try {
+        localStorage.setItem("fakelive_pro_v1", JSON.stringify({
+          username: els.usernameInput.value.trim(),
+          verified: els.verifiedToggle.checked,
+          frontcam: els.frontcamToggle.checked,
+          targetViewers: state.targetViewers,
+          lang: els.langSelect.value,
+          speed: els.speedSelect.value,
+          context: els.contextInput.value.trim(),
+          geminiEnabled: els.geminiEnableToggle.checked,
+          geminiKey: els.geminiKeyInput.value.trim(),
+          visionInterval: els.visionInterval.value,
+          visionModel: els.visionModel.value,
+          customLines: els.customLines.value
+        }));
+      } catch (_) {}
+    }
+
+    /* ===================== PWA INSTALL & SERVICE WORKER ===================== */
+    function isRunningAsInstalledPwa() {
+      return Boolean(
+        (window.matchMedia && (
+          window.matchMedia("(display-mode: fullscreen)").matches ||
+          window.matchMedia("(display-mode: standalone)").matches
+        )) ||
+        window.navigator.standalone === true
+      );
+    }
+
+    function updatePwaCardUI() {
+      if (isRunningAsInstalledPwa()) {
+        els.pwaInstallCard.classList.add("installed");
+        els.pwaCardTitle.textContent = "Draait als geïnstalleerde App ✓";
+        els.pwaCardSub.textContent = "Volledig randloos zonder Chrome-balk bovenaan.";
+        els.btnInstallPwa.textContent = "✓ App actief";
+        els.btnInstallPwa.classList.add("done");
+        return;
+      }
+      if (isLocalInsecureContext()) {
+        els.pwaCardTitle.textContent = "Zet online (HTTPS) voor App + Camera";
+        els.pwaCardSub.textContent = "Lokale bestanden blokkeren camera & app-installatie in Chrome.";
+        els.btnInstallPwa.textContent = "Hoe fixen?";
+        return;
+      }
+      if (state.deferredInstallPrompt) {
+        els.pwaCardTitle.textContent = "Klaar om te installeren als App";
+        els.pwaCardSub.textContent = "1 tik: opent voortaan volledig zonder Chrome-balk.";
+        els.btnInstallPwa.textContent = "📲 Installeer";
+      } else {
+        els.pwaCardTitle.textContent = "Installeer als App (0% Chrome-balk)";
+        els.pwaCardSub.textContent = "Tik op Installeer of Chrome-menu (⋮) → App installeren.";
+        els.btnInstallPwa.textContent = "📲 Installeer";
+      }
+    }
+
+    function openPwaHelpSheet() {
+      const proto = (window.location && window.location.protocol) || "";
+      if (isLocalInsecureContext()) {
+        els.pwaHelpDiag.innerHTML =
+          `Huidige modus: <code>${proto || "lokaal"}</code> (onbeveiligd).<br/>` +
+          `Android Chrome laat <strong>camera</strong> en <strong>app-installatie</strong> enkel toe via een <code>https://</code> link.`;
+        els.pwaHelpSteps.innerHTML =
+          `<li>Pak <strong>fake-live-pwa.zip</strong> uit op pc en sleep de map naar <strong>app.netlify.com/drop</strong> (of upload de zip direct via <strong>tiiny.host</strong> op je gsm).</li>` +
+          `<li>Open jouw nieuwe <code>https://</code> link in <strong>Chrome</strong>.</li>` +
+          `<li>Tik op <strong>📲 Installeer</strong> (of Chrome-menu <strong>⋮ → App installeren</strong>).</li>` +
+          `<li>Open het nieuwe <strong>Instagram</strong>-icoon op je startscherm: 0% Chrome-balk en directe camera!</li>`;
+      } else {
+        els.pwaHelpDiag.innerHTML =
+          `Je zit op een geldige <code>https://</code> pagina! Als de automatische knop niet opent, installeer je hem in 2 tikken via Chrome:`;
+        els.pwaHelpSteps.innerHTML =
+          `<li>Tik rechtsboven in Chrome op de drie puntjes <strong>⋮</strong> (op iPhone: Deel-icoon in Safari).</li>` +
+          `<li>Kies <strong>App installeren</strong> of <strong>Toevoegen aan startscherm</strong>.</li>` +
+          `<li>Sluit Chrome en open de app via het icoon op je startscherm — de Chrome-balk is dan volledig weg.</li>`;
+      }
+      els.pwaHelpSheet.classList.add("open");
+    }
+
+    function initPwa() {
+      if ("serviceWorker" in navigator && !isLocalInsecureContext()) {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      }
+      window.addEventListener("beforeinstallprompt", (e) => {
+        e.preventDefault();
+        state.deferredInstallPrompt = e;
+        updatePwaCardUI();
+      });
+      window.addEventListener("appinstalled", () => {
+        state.deferredInstallPrompt = null;
+        showToast("App geïnstalleerd! Open hem via je startscherm.", 3200);
+        updatePwaCardUI();
+      });
+      updatePwaCardUI();
+    }
+
+    /* ===================== FULLSCREEN & WAKE LOCK ===================== */
+    function isFullscreenActive() {
+      return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+    }
+
+    function enterFullscreen() {
+      if (isFullscreenActive()) return;
+      const docEl = document.documentElement;
+      const req = docEl.requestFullscreen || docEl.webkitRequestFullscreen || docEl.msRequestFullscreen;
+      if (req) {
+        try {
+          const p = req.call(docEl, { navigationUI: "hide" });
+          if (p && typeof p.then === "function") {
+            p.then(() => {
+              if (screen.orientation && screen.orientation.lock) {
+                screen.orientation.lock("portrait").catch(() => {});
+              }
+            }).catch(() => {});
+          }
+        } catch (_) {}
+      }
+    }
+
+    function exitFullscreen() {
+      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      if (exit && (document.fullscreenElement || document.webkitFullscreenElement)) {
+        try {
+          const p = exit.call(document);
+          if (p && typeof p.catch === "function") p.catch(() => {});
+        } catch (_) {}
+      }
+    }
+
+    async function requestWakeLock() {
+      try {
+        if ("wakeLock" in navigator) {
+          state.wakeLock = await navigator.wakeLock.request("screen");
+        }
+      } catch (_) {}
+    }
+
+    function releaseWakeLock() {
+      if (state.wakeLock) {
+        try { state.wakeLock.release(); } catch (_) {}
+        state.wakeLock = null;
+      }
+    }
+
+    /* ===================== CAMERA ===================== */
+    function setSetupCamUI(status, title, sub, btnLabel) {
+      els.setupCamStatus.textContent = title;
+      els.setupCamSub.textContent = sub;
+      els.btnRequestCam.textContent = btnLabel;
+      els.btnRequestCam.classList.toggle("granted", status === "ok");
+      els.setupCamDot.className = "status-dot" + (status === "warn" ? " warn" : status === "err" ? " err" : "");
+    }
+
+    function isLocalInsecureContext() {
+      const proto = (window.location && window.location.protocol) || "";
+      return !window.isSecureContext || proto === "file:" || proto === "content:";
+    }
+
+    async function checkCameraPermissionStatus() {
+      if (isLocalInsecureContext() || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        setSetupCamUI(
+          "err",
+          "HTTPS vereist in Chrome",
+          "Chrome blokkeert de camera bij lokale bestanden (file://). Upload index.html even op app.netlify.com/drop.",
+          "📸 Probeer toch"
+        );
+        return;
+      }
+      try {
+        if (navigator.permissions && navigator.permissions.query) {
+          const perm = await navigator.permissions.query({ name: "camera" });
+          const applyPerm = () => {
+            if (perm.state === "granted") {
+              state.camGranted = true;
+              setSetupCamUI("ok", "Camera klaar ✓", "Toegang toegestaan — direct klaar voor live.", "✓ Actief");
+            } else if (perm.state === "denied") {
+              state.camGranted = false;
+              setSetupCamUI("err", "Camera geblokkeerd", "Tik in Chrome bovenaan op het instellingen-icoon → Rechten → Camera → Toestaan.", "📸 Opnieuw proberen");
+            } else {
+              setSetupCamUI("warn", "Nog geen cameratoegang", "Tik rechts om je gsm-camera alvast toe te staan.", "📸 Camera aanzetten");
+            }
+          };
+          applyPerm();
+          perm.onchange = applyPerm;
+        }
+      } catch (_) {}
+    }
+
+    async function acquireMediaStream(facingMode) {
+      const constraintsList = [
+        { video: { facingMode: { ideal: facingMode }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false },
+        { video: { facingMode: facingMode }, audio: false },
+        { video: true, audio: false }
+      ];
+      let lastErr = null;
+      for (const constraints of constraintsList) {
+        try {
+          return await navigator.mediaDevices.getUserMedia(constraints);
+        } catch (err) {
+          lastErr = err;
+          if (err && (err.name === "NotAllowedError" || err.name === "PermissionDeniedError" || err.name === "SecurityError")) {
+            throw err;
+          }
+        }
+      }
+      // Last-resort device enumeration fallback
+      try {
+        if (navigator.mediaDevices.enumerateDevices) {
+          const devs = await navigator.mediaDevices.enumerateDevices();
+          const cams = devs.filter((d) => d.kind === "videoinput" && d.deviceId);
+          for (const cam of cams) {
+            try {
+              return await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: cam.deviceId } }, audio: false });
+            } catch (e2) {
+              lastErr = e2;
+            }
+          }
+        }
+      } catch (_) {}
+      throw lastErr || new Error("Camera niet gevonden");
+    }
+
+    function describeCameraError(err) {
+      if (isLocalInsecureContext() || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        return {
+          code: "INSECURE_CONTEXT",
+          title: "Chrome blokkeert lokale camera",
+          msg: "Je hebt dit bestand lokaal geopend (" + ((window.location && window.location.protocol) || "file:") + "). Chrome op gsm blokkeert de camera tot de app op een https:// link staat."
+        };
+      }
+      const name = (err && err.name) || "";
+      if (name === "NotAllowedError" || name === "PermissionDeniedError" || name === "SecurityError") {
+        return {
+          code: name,
+          title: "Cameratoegang geblokkeerd door Chrome",
+          msg: "Chrome toont de popup niet opnieuw nadat hij 1x is geweigerd. Zet Camera op Toestaan via het icoontje links naast de adresbalk en herlaad de pagina."
+        };
+      }
+      if (name === "NotReadableError" || name === "AbortError") {
+        return {
+          code: name,
+          title: "Camera is in gebruik",
+          msg: "Een andere app of tabblad gebruikt je camera. Sluit die eerst af en probeer opnieuw."
+        };
+      }
+      if (name === "NotFoundError" || name === "DevicesNotFoundError") {
+        return {
+          code: name,
+          title: "Geen camera gevonden",
+          msg: "Chrome vindt geen camera op dit toestel."
+        };
+      }
+      return {
+        code: name || "UNKNOWN",
+        title: "Kan camera niet starten",
+        msg: "Foutmelding: " + (name || (err && err.message) || "onbekend") + "."
+      };
+    }
+
+    function openCamHelpSheet(err) {
+      const info = describeCameraError(err);
+      const proto = (window.location && window.location.protocol) || "onbekend";
+      const hasApi = Boolean(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+      els.camHelpTitle.textContent = info.title;
+      els.camHelpDiag.innerHTML =
+        `Status: <code>${proto}</code> • HTTPS: <code>${window.isSecureContext ? "Ja" : "Nee"}</code> • Camera-API: <code>${hasApi ? "Ja" : "Nee"}</code><br/>` +
+        `Reden: <strong>${info.code}</strong>`;
+
+      if (info.code === "INSECURE_CONTEXT") {
+        els.camHelpSteps.innerHTML =
+          `<li>Op Android blokkeert Chrome de camera volledig op losse <code>file://</code> of <code>content://</code> bestanden — daarom gebeurt er niets bij het klikken.</li>` +
+          `<li>Zet de map uit <strong>fake-live-pwa.zip</strong> in 15 sec online via <strong>app.netlify.com/drop</strong> (of upload de zip op <strong>tiiny.host</strong>).</li>` +
+          `<li>Open die nieuwe <code>https://</code> link in Chrome: zowel <strong>cameratoegang</strong> als <strong>Installeer als App (zonder Chrome-balk)</strong> werken dan direct!</li>`;
+      } else if (info.code === "NotAllowedError" || info.code === "PermissionDeniedError" || info.code === "SecurityError") {
+        els.camHelpSteps.innerHTML =
+          `<li>Tik in Chrome links naast de adresbalk op het <strong>instellingen- / sloticoontje</strong>.</li>` +
+          `<li>Ga naar <strong>Rechten</strong> → <strong>Camera</strong> → zet op <strong>Toestaan</strong>.</li>` +
+          `<li>Controleer ook in je gsm-instellingen: <em>Apps → Chrome → Machtigingen → Camera → Toestaan</em>.</li>` +
+          `<li>Tik hieronder op <strong>🔄 Pagina herladen</strong>.</li>`;
+      } else {
+        els.camHelpSteps.innerHTML =
+          `<li>${info.msg}</li>` +
+          `<li>Sluit andere camera-apps (Instagram, Snapchat, Camera) en tik op <strong>📸 Probeer opnieuw</strong>.</li>`;
+      }
+      els.camHelpSheet.classList.add("open");
+    }
+
+    async function requestCameraFromSetup() {
+      const desired = els.frontcamToggle.checked ? "user" : "environment";
+      if (isLocalInsecureContext() || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        const info = describeCameraError(null);
+        setSetupCamUI("err", info.title, info.msg, "🔧 Hoe fixen?");
+        openCamHelpSheet(null);
+        return false;
+      }
+      els.btnRequestCam.textContent = "Bezig...";
+      try {
+        stopCamera();
+        const stream = await acquireMediaStream(desired);
+        state.stream = stream;
+        state.streamFacingMode = desired;
+        state.facingMode = desired;
+        state.camGranted = true;
+        setSetupCamUI("ok", "Camera klaar ✓", "Toegang is actief — je kunt nu meteen live gaan!", "✓ Actief");
+        showToast("Cameratoegang gelukt! Tik op START LIVE", 2200);
+        return true;
+      } catch (err) {
+        state.camGranted = false;
+        const info = describeCameraError(err);
+        setSetupCamUI("err", info.title, info.msg, "🔧 Oplossen");
+        openCamHelpSheet(err);
+        return false;
+      }
+    }
+
+    async function startCamera(facingMode, reuseIfReady = false) {
+      state.facingMode = facingMode;
+      els.video.muted = true;
+      els.video.playsInline = true;
+      els.video.classList.toggle("unmirrored", facingMode === "environment");
+
+      // Reuse already-acquired live stream ONLY if it matches the requested camera side
+      if (
+        reuseIfReady &&
+        state.stream &&
+        state.stream.active &&
+        state.streamFacingMode === facingMode &&
+        state.stream.getVideoTracks().some((t) => t.readyState === "live")
+      ) {
+        els.video.srcObject = state.stream;
+        try { await els.video.play(); } catch (_) {}
+        els.demoBg.style.display = "none";
+        els.video.style.display = "block";
+        state.camGranted = true;
+        return true;
+      }
+
+      stopCamera();
+
+      if (isLocalInsecureContext() || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        const info = describeCameraError(null);
+        enableDemoFallback(info.title, info.msg);
+        return false;
+      }
+
+      try {
+        const stream = await acquireMediaStream(facingMode);
+        state.stream = stream;
+        state.streamFacingMode = facingMode;
+        state.camGranted = true;
+        els.video.srcObject = stream;
+        try { await els.video.play(); } catch (_) {}
+        els.demoBg.style.display = "none";
+        els.video.style.display = "block";
+        setSetupCamUI("ok", "Camera klaar ✓", "Toegang is actief.", "✓ Actief");
+        return true;
+      } catch (err) {
+        state.camGranted = false;
+        const info = describeCameraError(err);
+        enableDemoFallback(info.title, info.msg);
+        setSetupCamUI("err", info.title, info.msg, "🔧 Oplossen");
+        return false;
+      }
+    }
+
+    function stopCamera() {
+      if (state.stream) {
+        state.stream.getTracks().forEach((t) => t.stop());
+        state.stream = null;
+        state.streamFacingMode = null;
+      }
+      els.video.srcObject = null;
+    }
+
+    function enableDemoFallback(title, reason) {
+      els.video.style.display = "none";
+      els.demoBg.style.display = "block";
+      els.demoBanner.style.display = "flex";
+      els.demoTitle.textContent = title || "Geen cameratoegang";
+      els.demoReason.textContent = reason;
+    }
+
+    /* ===================== HEARTS ===================== */
+    const HEART_GLYPHS = ["❤️", "🩷", "💜", "❤️", "💖", "🔥"];
+
+    function spawnHeart(burstCount = 1) {
+      for (let i = 0; i < burstCount; i++) {
+        setTimeout(() => {
+          if (!state.live) return;
+          const h = document.createElement("div");
+          h.className = "floating-heart";
+          h.textContent = pick(HEART_GLYPHS);
+          h.style.right = randInt(8, 34) + "px";
+          h.style.fontSize = randInt(19, 27) + "px";
+          h.style.setProperty("--dur", rand(2.1, 3.2).toFixed(2) + "s");
+          h.style.setProperty("--dx1", randInt(-14, 14) + "px");
+          h.style.setProperty("--dx2", randInt(-22, 22) + "px");
+          h.style.setProperty("--dx3", randInt(-28, 18) + "px");
+          h.style.setProperty("--rot1", randInt(-16, 16) + "deg");
+          h.style.setProperty("--rot2", randInt(-18, 18) + "deg");
+          h.style.setProperty("--rot3", randInt(-22, 22) + "deg");
+          els.heartsLayer.appendChild(h);
+          setTimeout(() => h.remove(), 3400);
+        }, i * 110);
+      }
+    }
+
+    /* ===================== CHAT RENDERING ===================== */
+    function addChatMessage({ username, text, verified = false, isHost = false, joined = false }) {
+      const row = document.createElement("div");
+      row.className = "chat-item";
+
+      const av = document.createElement("div");
+      av.className = "chat-avatar";
+      const grad = pick(AVATAR_GRADIENTS);
+      setAvatarElement(av, username, isHost ? state.avatarDataUrl : null, grad);
+      row.appendChild(av);
+
+      if (joined) {
+        const joinWrap = document.createElement("div");
+        joinWrap.className = "chat-joined";
+        const u = document.createElement("strong");
+        u.textContent = username;
+        const txt = document.createElement("span");
+        txt.textContent = getActiveLang() === "en" ? " joined" : " is erbij gekomen";
+        const wave = document.createElement("button");
+        wave.type = "button";
+        wave.className = "wave-btn";
+        wave.textContent = "👋";
+        wave.addEventListener("click", (e) => {
+          e.stopPropagation();
+          wave.classList.add("waved");
+          wave.textContent = "✓";
+          spawnHeart(2);
+        });
+        joinWrap.appendChild(u);
+        joinWrap.appendChild(txt);
+        joinWrap.appendChild(wave);
+        row.appendChild(joinWrap);
+      } else {
+        const body = document.createElement("div");
+        body.className = "chat-body";
+
+        const userLine = document.createElement("div");
+        userLine.className = "chat-user-line";
+        const u = document.createElement("span");
+        u.className = "chat-username";
+        u.textContent = username;
+        userLine.appendChild(u);
+
+        if (verified) {
+          const badge = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+          badge.setAttribute("width", "12");
+          badge.setAttribute("height", "12");
+          badge.setAttribute("viewBox", "0 0 24 24");
+          badge.innerHTML = '<path d="M12 2l2.4 2.1 3.1-.4.9 3 2.8 1.4-.9 3 .9 3-2.8 1.4-.9 3-3.1-.4L12 22l-2.4-2.1-3.1.4-.9-3-2.8-1.4.9-3-.9-3 2.8-1.4.9-3 3.1.4L12 2z" fill="#0095F6"/><path d="M9.5 12.2l1.8 1.8 3.6-4" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>';
+          userLine.appendChild(badge);
+        }
+
+        const msg = document.createElement("div");
+        msg.className = "chat-text";
+        msg.textContent = text;
+
+        body.appendChild(userLine);
+        body.appendChild(msg);
+        row.appendChild(body);
+
+        // Tap any message to pin it
+        row.addEventListener("click", () => {
+          setAvatarElement(els.pinnedAvatar, username, isHost ? state.avatarDataUrl : null, grad);
+          els.pinnedUser.textContent = username;
+          els.pinnedText.textContent = text;
+          els.pinnedBox.classList.add("show");
+        });
+
+        state.recentComments.push(text);
+        if (state.recentComments.length > 14) state.recentComments.shift();
+      }
+
+      els.chatFeed.appendChild(row);
+
+      // Keep DOM lean
+      while (els.chatFeed.children.length > 36) {
+        els.chatFeed.firstElementChild.remove();
+      }
+
+      // Smooth scroll to bottom
+      els.chatFeed.scrollTop = els.chatFeed.scrollHeight;
+    }
+
+    function enqueueReactiveComments(lines, highPriority = false) {
+      if (!Array.isArray(lines)) return;
+      lines.forEach((raw) => {
+        const text = String(raw || "").trim();
+        if (!text) return;
+        if (highPriority) {
+          state.priorityQueue.unshift({ text });
+        } else {
+          state.priorityQueue.push({ text });
+        }
+      });
+      // Prevent stale backlog
+      if (state.priorityQueue.length > 16) {
+        state.priorityQueue = state.priorityQueue.slice(0, 16);
+      }
+    }
+
+    /* ===================== VISION ENGINE: LAYER 1 (GEMINI AI) ===================== */
+    function captureVideoBase64(maxWidth = 480, quality = 0.68) {
+      const v = els.video;
+      if (!v || v.readyState < 2 || !v.videoWidth || !v.videoHeight) return null;
+      const scale = Math.min(1, maxWidth / v.videoWidth);
+      const w = Math.max(64, Math.round(v.videoWidth * scale));
+      const h = Math.max(64, Math.round(v.videoHeight * scale));
+      const canvas = els.visionCanvas;
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      // Draw unmirrored natural view for AI readability
+      ctx.drawImage(v, 0, 0, w, h);
+      const dataUrl = canvas.toDataURL("image/jpeg", quality);
+      return dataUrl.split(",")[1];
+    }
+
+    function updateVisionStatus(mode, detail, level = "ok") {
+      els.visionModeLabel.textContent = mode;
+      els.visionLastScene.textContent = detail;
+      els.visionDot.className = "status-dot" + (level === "warn" ? " warn" : level === "err" ? " err" : "");
+    }
+
+    async function runGeminiVisionScan(manual = false) {
+      if (!state.live || !state.geminiKey || state.geminiBusy) return;
+      const b64 = captureVideoBase64(480, 0.66);
+      if (!b64) return;
+
+      state.geminiBusy = true;
+      updateVisionStatus("Gemini Vision AI", "Camera-beeld wordt geanalyseerd...", "ok");
+
+      const langInstruction = state.lang === "nl"
+        ? "Schrijf ALLE reacties in natuurlijk, informeel Vlaams/Nederlands zoals jongeren op Instagram Live (kleine letters, korte zinnetjes, slang zoals 'bro', 'wtf', 'fr', 'nice', emoji's)."
+        : state.lang === "en"
+        ? "Write ALL comments in natural, casual Gen-Z English Instagram Live chat style (lowercase, short, authentic slang, emojis)."
+        : "Mix natural casual Flemish/Dutch (65%) and casual English (35%) Instagram Live comments.";
+
+      const extraCtx = state.context ? `Extra sfeer/context van de host: "${state.context}".` : "";
+      const hostReplyCtx = state.lastHostComment ? `De host typte net in de chat: "${state.lastHostComment}". Laat 1 reactie daarop reageren.` : "";
+      const avoidList = state.recentComments.slice(-8).join(" | ");
+
+      const prompt = [
+        "Je bent de chat-simulator van een drukke Instagram Live met duizenden kijkers.",
+        "Kijk HEEL GOED naar deze live camerafoto van de streamer.",
+        "Reageer hyper-specifiek op wat je ZIET: kleding/kleuren, gezichtsuitdrukking, andere personen in beeld, voorwerpen die getoond worden, drankjes/eten, kamer/locatie, belichting, huisdieren, gebaren of wat er op de achtergrond gebeurt.",
+        langInstruction,
+        extraCtx,
+        hostReplyCtx,
+        avoidList ? `Herhaal deze recente reacties NIET: ${avoidList}` : "",
+        "Geef STRICT geldige JSON terug zonder markdown-codeblocks in dit exacte formaat:",
+        '{"scene":"korte beschrijving (max 10 woorden)","comments":["reactie 1","reactie 2","reactie 3","reactie 4","reactie 5","reactie 6","reactie 7"]}',
+        "Houd elke reactie kort (2 tot 10 woorden), spontaan en 100% geloofwaardig alsof echte kijkers meekijken."
+      ].filter(Boolean).join("\n");
+
+      const modelsToTry = state.geminiModel === "gemini-2.5-flash"
+        ? ["gemini-2.5-flash", "gemini-2.0-flash"]
+        : ["gemini-2.0-flash", "gemini-2.5-flash"];
+
+      let success = false;
+      let lastErrMsg = "";
+
+      for (const model of modelsToTry) {
+        try {
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(state.geminiKey)}`;
+          const res = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{
+                parts: [
+                  { text: prompt },
+                  { inline_data: { mime_type: "image/jpeg", data: b64 } }
+                ]
+              }],
+              generationConfig: Object.assign(
+                {
+                  temperature: 0.95,
+                  maxOutputTokens: 700,
+                  responseMimeType: "application/json"
+                },
+                model.includes("2.5") ? { thinkingConfig: { thinkingBudget: 0 } } : {}
+              )
+            })
+          });
+
+          if (!res.ok) {
+            const errJson = await res.json().catch(() => ({}));
+            lastErrMsg = (errJson.error && errJson.error.message) || `HTTP ${res.status}`;
+            if (res.status === 403) break; // Invalid key
+            continue;
+          }
+
+          const data = await res.json();
+          const parts = data?.candidates?.[0]?.content?.parts || [];
+          const rawText = parts.map((p) => p.text || "").join("\n");
+          const cleaned = rawText.replace(/```json|```/gi, "").trim();
+          const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
+          const parsed = JSON.parse(jsonMatch ? jsonMatch[0] : cleaned);
+
+          if (parsed && Array.isArray(parsed.comments) && parsed.comments.length) {
+            state.lastHostComment = "";
+            state.lastSceneText = parsed.scene || "Beeld herkend";
+            // Replace stale queue with fresh real-time visual reactions
+            state.priorityQueue = parsed.comments
+              .map((c) => ({ text: String(c).trim() }))
+              .filter((c) => c.text.length > 0);
+            updateVisionStatus(`Gemini AI (${model})`, `Ziet nu: "${state.lastSceneText}"`, "ok");
+            if (manual) showToast("AI scan klaar: " + state.lastSceneText);
+            spawnHeart(randInt(2, 4));
+            success = true;
+            break;
+          }
+        } catch (err) {
+          lastErrMsg = err.message || "Netwerkfout";
+        }
+      }
+
+      if (!success) {
+        state.geminiLastError = lastErrMsg;
+        updateVisionStatus("AI fallback actief", `Gemini fout (${lastErrMsg}) — lokale detectie actief`, "warn");
+        if (manual) showToast("Gemini fout: " + lastErrMsg, 3200);
+      }
+
+      state.geminiBusy = false;
+    }
+
+    /* ===================== VISION ENGINE: LAYER 2 & 3 (LOCAL DETECT + PIXELS) ===================== */
+    function loadScript(src) {
+      return new Promise((resolve, reject) => {
+        if (document.querySelector(`script[src="${src}"]`)) return resolve();
+        const s = document.createElement("script");
+        s.src = src;
+        s.async = true;
+        s.onload = resolve;
+        s.onerror = reject;
+        document.head.appendChild(s);
+      });
+    }
+
+    async function initLocalObjectDetector() {
+      if (state.cocoModel || state.cocoLoading) return;
+      state.cocoLoading = true;
+      try {
+        await loadScript("https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js");
+        await loadScript("https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js");
+        if (window.cocoSsd) {
+          state.cocoModel = await window.cocoSsd.load({ base: "lite_mobilenet_v2" });
+          if (!state.geminiKey && state.live) {
+            updateVisionStatus("Slimme Lokale Camera-AI", "Object- & persoonsdetectie actief (zonder API key)", "ok");
+          }
+        }
+      } catch (_) {
+        // Offline or CDN blocked — pixel/motion analyzer still works seamlessly
+      } finally {
+        state.cocoLoading = false;
+      }
+    }
+
+    async function runLocalVisionTick() {
+      if (!state.live) return;
+      const v = els.video;
+      if (!v || v.readyState < 2 || !v.videoWidth) return;
+
+      const now = Date.now();
+      const lang = getActiveLang();
+
+      // 1) Fast Pixel Brightness & Motion Analysis (64x36 buffer)
+      try {
+        const w = 64, h = 36;
+        const c = els.visionCanvas;
+        c.width = w;
+        c.height = h;
+        const ctx = c.getContext("2d", { willReadFrequently: true });
+        ctx.drawImage(v, 0, 0, w, h);
+        const pixels = ctx.getImageData(0, 0, w, h).data;
+
+        let lumaSum = 0;
+        const currLuma = new Uint8Array(w * h);
+        for (let i = 0, j = 0; i < pixels.length; i += 4, j++) {
+          const l = (pixels[i] * 0.299 + pixels[i + 1] * 0.587 + pixels[i + 2] * 0.114) | 0;
+          currLuma[j] = l;
+          lumaSum += l;
+        }
+        const avgLuma = lumaSum / (w * h);
+
+        let diffAvg = 0;
+        if (state.prevLumaFrame && state.prevLumaFrame.length === currLuma.length) {
+          let diffSum = 0;
+          for (let j = 0; j < currLuma.length; j++) {
+            diffSum += Math.abs(currLuma[j] - state.prevLumaFrame[j]);
+          }
+          diffAvg = diffSum / currLuma.length;
+        }
+        state.prevLumaFrame = currLuma;
+
+        // Only inject local pixel reactions if Gemini isn't actively handling it (or on extreme blackout/shake)
+        const useLocalFull = !state.geminiKey || Boolean(state.geminiLastError);
+
+        if (avgLuma < 14 && now - state.lastLightReactAt > 14000) {
+          state.lastLightReactAt = now;
+          enqueueReactiveComments([pick(SCENE_EVENTS.blackout[lang])], true);
+          if (useLocalFull) updateVisionStatus("Lokale Camera-AI", "Scherm heel donker / bedekt", "ok");
+        } else if (useLocalFull && avgLuma < 45 && now - state.lastLightReactAt > 20000) {
+          state.lastLightReactAt = now;
+          enqueueReactiveComments([pick(SCENE_EVENTS.dark[lang])]);
+          updateVisionStatus("Lokale Camera-AI", "Donkere sfeer / avondlicht", "ok");
+        } else if (useLocalFull && avgLuma > 205 && now - state.lastLightReactAt > 22000) {
+          state.lastLightReactAt = now;
+          enqueueReactiveComments([pick(SCENE_EVENTS.bright[lang])]);
+          updateVisionStatus("Lokale Camera-AI", "Heldere belichting gedetecteerd", "ok");
+        }
+
+        if (diffAvg > 34 && now - state.lastMotionReactAt > 13000) {
+          state.lastMotionReactAt = now;
+          enqueueReactiveComments([pick(SCENE_EVENTS.motion[lang])], true);
+          if (useLocalFull) updateVisionStatus("Lokale Camera-AI", "Snelle camerabeweging gedetecteerd", "ok");
+        }
+      } catch (_) {}
+
+      // 2) COCO-SSD Object & Person Detection (when no Gemini key or Gemini errored)
+      const shouldRunCoco = (!state.geminiKey || Boolean(state.geminiLastError)) && state.cocoModel;
+      if (shouldRunCoco && now - state.lastObjectReactAt > 6500) {
+        try {
+          const preds = await state.cocoModel.detect(v);
+          const strong = preds.filter((p) => p.score >= 0.52);
+          const people = strong.filter((p) => p.class === "person").length;
+          const objects = strong.filter((p) => p.class !== "person").map((p) => p.class);
+
+          const summary = [
+            people ? `${people} pers.` : "0 pers.",
+            ...Array.from(new Set(objects)).slice(0, 3)
+          ].join(", ");
+          updateVisionStatus("Slimme Lokale Camera-AI", `Ziet nu: ${summary}`, "ok");
+
+          // React to people count shifts
+          if (people >= 2 && state.lastPersonCount < 2) {
+            state.lastObjectReactAt = now;
+            enqueueReactiveComments([
+              pick(OBJECT_REACTIONS.person_multi[lang]),
+              pick(OBJECT_REACTIONS.person_multi[lang])
+            ], true);
+          } else if (people === 0 && state.lastPersonCount > 0) {
+            state.lastObjectReactAt = now;
+            enqueueReactiveComments([pick(OBJECT_REACTIONS.person_none[lang])], true);
+          }
+          state.lastPersonCount = people;
+
+          // React to interesting objects
+          for (const cls of objects) {
+            if (OBJECT_REACTIONS[cls] && !state.lastDetectedLabels.has(cls)) {
+              state.lastObjectReactAt = now;
+              enqueueReactiveComments([pick(OBJECT_REACTIONS[cls][lang])], true);
+              break;
+            }
+          }
+          state.lastDetectedLabels = new Set(objects);
+        } catch (_) {}
+      }
+    }
+
+    /* ===================== CHAT & VIEWER ENGINE ===================== */
+    function getChatDelayMs() {
+      if (state.speed === "chill") return randInt(1350, 2700);
+      if (state.speed === "viral") return randInt(280, 720);
+      return randInt(620, 1450);
+    }
+
+    function scheduleNextChat() {
+      if (!state.live) return;
+      state.chatTimer = setTimeout(() => {
+        if (!state.live) return;
+        emitOrganicChat();
+        scheduleNextChat();
+      }, getChatDelayMs());
+    }
+
+    function emitOrganicChat() {
+      const lang = getActiveLang();
+
+      // 14% chance of a "joined" notification
+      if (Math.random() < 0.14) {
+        addChatMessage({ username: pickUsername(), joined: true });
+        return;
+      }
+
+      let text = "";
+      // Prioritize camera-reactive comments!
+      if (state.priorityQueue.length > 0 && Math.random() < 0.78) {
+        text = state.priorityQueue.shift().text;
+      } else if (state.customLines.length > 0 && Math.random() < 0.28) {
+        text = pick(state.customLines);
+      } else {
+        text = pick(BASE_COMMENTS[lang]);
+      }
+
+      const verifiedChance = state.targetViewers >= 50000 ? 0.05 : 0.02;
+      addChatMessage({
+        username: pickUsername(),
+        text,
+        verified: Math.random() < verifiedChance
+      });
+
+      if (Math.random() < 0.35) spawnHeart(1);
+    }
+
+    function startViewerSimulation() {
+      state.currentViewers = Math.max(120, Math.round(state.targetViewers * rand(0.06, 0.12)));
+      els.viewerCount.textContent = formatViewers(state.currentViewers);
+
+      state.viewerTimer = setInterval(() => {
+        if (!state.live) return;
+        const diff = state.targetViewers - state.currentViewers;
+        if (Math.abs(diff) > state.targetViewers * 0.05) {
+          // Smooth viral ramp-up
+          state.currentViewers += diff * rand(0.14, 0.28) + rand(-15, 45);
+        } else {
+          // Organic breathing fluctuation
+          const jitter = state.targetViewers * rand(-0.018, 0.022);
+          state.currentViewers = Math.max(50, state.currentViewers + jitter);
+        }
+        els.viewerCount.textContent = formatViewers(state.currentViewers);
+      }, 1100);
+    }
+
+    function startHeartSimulation() {
+      state.heartTimer = setInterval(() => {
+        if (!state.live) return;
+        const prob = state.speed === "viral" ? 0.85 : state.speed === "normal" ? 0.55 : 0.3;
+        if (Math.random() < prob) {
+          spawnHeart(state.speed === "viral" ? randInt(1, 3) : 1);
+        }
+      }, 650);
+    }
+
+    function triggerHypeWave() {
+      const lang = getActiveLang();
+      const burst = HYPE_BURSTS[lang];
+      spawnHeart(10);
+      for (let i = 0; i < 6; i++) {
+        setTimeout(() => {
+          if (!state.live) return;
+          addChatMessage({
+            username: pickUsername(),
+            text: pick(burst),
+            verified: i === 2 && Math.random() < 0.4
+          });
+        }, i * 190);
+      }
+      state.targetViewers = Math.round(state.targetViewers * 1.12);
+    }
+
+    /* ===================== START / STOP LIVE ===================== */
+    async function goLive() {
+      state.username = (els.usernameInput.value.trim() || "jouw_naam").replace(/^@/, "");
+      state.verified = els.verifiedToggle.checked;
+      state.facingMode = els.frontcamToggle.checked ? "user" : "environment";
+      state.lang = els.langSelect.value;
+      state.speed = els.speedSelect.value;
+      state.context = els.contextInput.value.trim();
+      state.geminiKey = els.geminiEnableToggle.checked ? els.geminiKeyInput.value.trim() : "";
+      state.visionIntervalSec = Number(els.visionInterval.value) || 9;
+      state.geminiModel = els.visionModel.value || "gemini-2.5-flash";
+      state.customLines = els.customLines.value
+        .split("\n")
+        .map((l) => l.trim())
+        .filter(Boolean);
+
+      saveSettings();
+
+      // Update live header
+      els.liveUsername.textContent = state.username;
+      els.liveVerified.classList.toggle("show", state.verified);
+      setAvatarElement(
+        els.liveAvatar,
+        state.username,
+        state.avatarDataUrl,
+        "linear-gradient(135deg,#f09433,#dc2743,#bc1888)"
+      );
+
+      // Reset live state
+      els.chatFeed.innerHTML = "";
+      els.pinnedBox.classList.remove("show");
+      state.priorityQueue = [];
+      state.recentComments = [];
+      state.geminiLastError = null;
+      state.lastPersonCount = -1;
+      state.lastDetectedLabels.clear();
+      state.prevLumaFrame = null;
+
+      // Request fullscreen SYNCHRONOUSLY inside user click gesture so Chrome hides the top bar!
+      enterFullscreen();
+      requestWakeLock();
+
+      // Show live screen
+      state.live = true;
+      els.setupScreen.classList.add("hidden");
+      els.liveScreen.classList.add("active");
+
+      // Reuse pre-granted camera stream if side matches, otherwise request now
+      const hadStreamForMode = Boolean(
+        state.stream &&
+        state.stream.active &&
+        state.streamFacingMode === state.facingMode &&
+        state.stream.getVideoTracks().some((t) => t.readyState === "live")
+      );
+      const camOk = await startCamera(state.facingMode, hadStreamForMode);
+
+      // Start loops
+      startViewerSimulation();
+      startHeartSimulation();
+      scheduleNextChat();
+
+      // Initial welcoming join + quick first comments
+      setTimeout(() => {
+        if (!state.live) return;
+        addChatMessage({ username: pickUsername(), joined: true });
+      }, 450);
+
+      // Start vision pipelines
+      if (state.geminiKey) {
+        updateVisionStatus("Gemini Vision AI", "Eerste camera-scan start zo meteen...", "ok");
+        if (camOk) {
+          setTimeout(() => runGeminiVisionScan(false), 1800);
+        }
+        state.geminiTimer = setInterval(() => {
+          runGeminiVisionScan(false);
+        }, state.visionIntervalSec * 1000);
+      } else {
+        updateVisionStatus("Slimme Lokale Camera-AI", "Beweging, licht & objectdetectie worden gestart...", "ok");
+        initLocalObjectDetector();
+      }
+
+      // Always run lightweight local pixel/motion/object loop
+      state.localVisionTimer = setInterval(runLocalVisionTick, 1600);
+    }
+
+    function endLive() {
+      state.live = false;
+      clearTimeout(state.chatTimer);
+      clearInterval(state.viewerTimer);
+      clearInterval(state.heartTimer);
+      clearInterval(state.geminiTimer);
+      clearInterval(state.localVisionTimer);
+
+      stopCamera();
+      releaseWakeLock();
+      exitFullscreen();
+
+      els.endSheet.classList.remove("open");
+      els.directorSheet.classList.remove("open");
+      els.liveScreen.classList.remove("active");
+      els.setupScreen.classList.remove("hidden");
+    }
+
+    /* ===================== EVENT LISTENERS ===================== */
+    // Viewer preset chips
+    els.viewerPresets.addEventListener("click", (e) => {
+      const btn = e.target.closest(".chip");
+      if (!btn) return;
+      state.targetViewers = Number(btn.dataset.val);
+      els.viewerPresets.querySelectorAll(".chip").forEach((c) => c.classList.remove("active"));
+      btn.classList.add("active");
+    });
+
+    // Avatar upload
+    els.avatarFile.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        state.avatarDataUrl = reader.result;
+        setAvatarElement(els.setupAvatarPreview, els.usernameInput.value, state.avatarDataUrl);
+      };
+      reader.readAsDataURL(file);
+    });
+
+    els.usernameInput.addEventListener("input", () => {
+      if (!state.avatarDataUrl) {
+        setAvatarElement(els.setupAvatarPreview, els.usernameInput.value, null, "linear-gradient(135deg,#833ab4,#fd1d1d,#fcb045)");
+      }
+    });
+
+    // Optional Gemini toggle
+    els.geminiEnableToggle.addEventListener("change", () => {
+      els.geminiOptionsWrap.style.display = els.geminiEnableToggle.checked ? "flex" : "none";
+    });
+
+    // PWA Install button
+    els.btnInstallPwa.addEventListener("click", async () => {
+      if (isRunningAsInstalledPwa()) {
+        showToast("Je draait al als geïnstalleerde app ✓", 1800);
+        return;
+      }
+      if (state.deferredInstallPrompt) {
+        try {
+          state.deferredInstallPrompt.prompt();
+          const choice = await state.deferredInstallPrompt.userChoice;
+          if (choice && choice.outcome === "accepted") {
+            state.deferredInstallPrompt = null;
+            updatePwaCardUI();
+            return;
+          }
+        } catch (_) {}
+      }
+      openPwaHelpSheet();
+    });
+
+    els.pwaHelpClose.addEventListener("click", () => els.pwaHelpSheet.classList.remove("open"));
+    els.pwaHelpSheet.addEventListener("click", (e) => {
+      if (e.target === els.pwaHelpSheet) els.pwaHelpSheet.classList.remove("open");
+    });
+
+    // Camera help sheet listeners
+    els.camHelpClose.addEventListener("click", () => els.camHelpSheet.classList.remove("open"));
+    els.camHelpSheet.addEventListener("click", (e) => {
+      if (e.target === els.camHelpSheet) els.camHelpSheet.classList.remove("open");
+    });
+    els.camHelpReload.addEventListener("click", () => window.location.reload());
+    els.camHelpRetry.addEventListener("click", async () => {
+      els.camHelpSheet.classList.remove("open");
+      if (state.live) {
+        const ok = await startCamera(state.facingMode, false);
+        if (ok) enterFullscreen();
+        else openCamHelpSheet(null);
+      } else {
+        await requestCameraFromSetup();
+      }
+    });
+
+    // Camera permission / fix buttons
+    els.btnRequestCam.addEventListener("click", requestCameraFromSetup);
+
+    els.btnRetryCam.addEventListener("click", async () => {
+      if (isLocalInsecureContext() || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        openCamHelpSheet(null);
+        return;
+      }
+      els.btnRetryCam.textContent = "Camera starten...";
+      const ok = await startCamera(state.facingMode, false);
+      els.btnRetryCam.textContent = "📸 Geef cameratoegang";
+      if (ok) {
+        enterFullscreen();
+        showToast("Camera actief ✓", 1800);
+        if (state.geminiKey) {
+          setTimeout(() => runGeminiVisionScan(false), 1500);
+        }
+      } else {
+        openCamHelpSheet({ name: "NotAllowedError" });
+      }
+    });
+
+    // Tapping anywhere on the video re-enters fullscreen if Chrome bar ever reappears
+    els.video.addEventListener("click", () => {
+      if (state.live && !isFullscreenActive() && !isRunningAsInstalledPwa()) {
+        enterFullscreen();
+      }
+    });
+
+    els.btnDismissBanner.addEventListener("click", () => {
+      els.demoBanner.style.display = "none";
+    });
+
+    els.dRetryCam.addEventListener("click", async () => {
+      els.directorSheet.classList.remove("open");
+      const ok = await startCamera(state.facingMode, false);
+      if (ok) {
+        showToast("Camera opnieuw verbonden ✓", 1800);
+      }
+    });
+
+    // Go Live
+    els.btnGoLive.addEventListener("click", goLive);
+
+    // Flip camera
+    els.btnFlipCam.addEventListener("click", async () => {
+      const next = state.facingMode === "user" ? "environment" : "user";
+      const ok = await startCamera(next);
+      if (ok) {
+        const lang = getActiveLang();
+        enqueueReactiveComments([
+          pick(next === "environment" ? SCENE_EVENTS.flipBack[lang] : SCENE_EVENTS.flipFront[lang])
+        ], true);
+        if (state.geminiKey) {
+          setTimeout(() => runGeminiVisionScan(false), 1200);
+        }
+      }
+    });
+
+    // Filter cycle
+    els.btnFilterCam.addEventListener("click", () => {
+      els.video.classList.remove(...FILTERS.filter(Boolean));
+      state.filterIndex = (state.filterIndex + 1) % FILTERS.length;
+      if (FILTERS[state.filterIndex]) els.video.classList.add(FILTERS[state.filterIndex]);
+      showToast("Filter: " + FILTER_NAMES[state.filterIndex], 1200);
+    });
+
+    // Host sends own comment
+    els.hostCommentForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const txt = els.hostCommentInput.value.trim();
+      if (!txt) return;
+      els.hostCommentInput.value = "";
+      els.hostCommentInput.blur();
+      state.lastHostComment = txt;
+      addChatMessage({
+        username: state.username,
+        text: txt,
+        verified: state.verified,
+        isHost: true
+      });
+      spawnHeart(2);
+    });
+
+    // Unpin comment
+    els.pinnedBox.addEventListener("click", () => {
+      els.pinnedBox.classList.remove("show");
+    });
+
+    // Hearts & Share
+    els.btnHeartTap.addEventListener("click", () => spawnHeart(3));
+    els.liveBadgeBtn.addEventListener("click", () => enterFullscreen());
+    els.btnShareFake.addEventListener("click", () => {
+      showToast("Link gekopieerd", 1400);
+      spawnHeart(2);
+    });
+
+    // End live modal
+    els.btnEndPrompt.addEventListener("click", () => els.endSheet.classList.add("open"));
+    els.btnCancelEnd.addEventListener("click", () => els.endSheet.classList.remove("open"));
+    els.btnConfirmEnd.addEventListener("click", endLive);
+    els.endSheet.addEventListener("click", (e) => {
+      if (e.target === els.endSheet) els.endSheet.classList.remove("open");
+    });
+
+    // Director modal
+    els.btnOpenDirector.addEventListener("click", () => els.directorSheet.classList.add("open"));
+    els.dCloseSheet.addEventListener("click", () => els.directorSheet.classList.remove("open"));
+    els.directorSheet.addEventListener("click", (e) => {
+      if (e.target === els.directorSheet) els.directorSheet.classList.remove("open");
+    });
+
+    els.dScanNow.addEventListener("click", () => {
+      els.directorSheet.classList.remove("open");
+      if (state.geminiKey) {
+        runGeminiVisionScan(true);
+      } else {
+        state.lastObjectReactAt = 0;
+        runLocalVisionTick();
+        showToast("Lokale camera-scan uitgevoerd");
+      }
+    });
+
+    els.dHypeWave.addEventListener("click", () => {
+      els.directorSheet.classList.remove("open");
+      triggerHypeWave();
+    });
+
+    els.dAddViewers.addEventListener("click", () => {
+      state.targetViewers += 5000;
+      els.directorSheet.classList.remove("open");
+      showToast("Kijkers stijgen naar " + formatViewers(state.targetViewers));
+    });
+
+    els.dFullscreen.addEventListener("click", () => {
+      enterFullscreen();
+      els.directorSheet.classList.remove("open");
+    });
+
+    els.dInjectSend.addEventListener("click", () => {
+      const u = els.dInjectUser.value.trim() || pickUsername();
+      const m = els.dInjectMsg.value.trim();
+      if (!m) {
+        showToast("Typ eerst een bericht");
+        return;
+      }
+      els.dInjectMsg.value = "";
+      els.directorSheet.classList.remove("open");
+      showToast("Bericht komt binnen over 3 sec...", 1500);
+      setTimeout(() => {
+        if (!state.live) return;
+        addChatMessage({ username: u, text: m });
+        spawnHeart(2);
+      }, 3000);
+    });
+
+    // Re-acquire wake lock if tab becomes visible again
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && state.live) {
+        requestWakeLock();
+      }
+    });
+
+    loadSavedSettings();
+    initPwa();
+    checkCameraPermissionStatus();
+  })();
+  </script>
+</body>
+</html>
